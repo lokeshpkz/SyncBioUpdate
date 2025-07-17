@@ -5,7 +5,7 @@ from Crypto.Util.Padding import pad
 from google.protobuf import descriptor_pool, symbol_database
 from google.protobuf.internal import builder
 import traceback
-import emoji  # ✅ Emoji module for accurate emoji detection
+import emoji
 
 app = Flask(__name__)
 
@@ -42,7 +42,7 @@ def get_region_url(region):
         "sac": "https://client.us.freefiremobile.com"
     }.get(region, "https://clientbp.ggblueshark.com")
 
-# ✅ Emoji blocker (but allows other symbols like ₹, ™, etc.)
+# Emoji detection
 def contains_invalid_chars(text):
     return any(char in emoji.EMOJI_DATA for char in text)
 
@@ -68,23 +68,26 @@ def update_bio():
         if jwt_response.status_code != 200:
             return jsonify({
                 "status": "error",
-                "message": "Failed to retrieve JWT",
+                "message": "Token expired or invalid",  # ✅ TOKEN EXPIRED ERROR
                 "status_code": jwt_response.status_code
-            }), 502
+            }), 401
 
         jwt_data = jwt_response.json()
         jwt_token = jwt_data.get("jwt")
         region = jwt_data.get("region", "ind").lower()
 
         if not jwt_token:
-            return jsonify({"error": "JWT missing in response"}), 500
+            return jsonify({
+                "status": "error",
+                "message": "Token expired or invalid"  # ✅ JWT missing = expired
+            }), 401
 
     except Exception as e:
         return jsonify({
             "status": "error",
-            "message": "Exception while retrieving JWT",
+            "message": "Token expired or invalid",
             "details": str(e)
-        }), 500
+        }), 401
 
     # Build Protobuf
     try:
@@ -109,7 +112,7 @@ def update_bio():
             "details": str(e)
         }), 500
 
-    # Send to Free Fire server
+    # Send to Garena server
     try:
         post_url = f"{get_region_url(region)}/UpdateSocialBasicInfo"
         headers = {
@@ -138,7 +141,8 @@ def update_bio():
             })
         else:
             return jsonify({
-                "status": "failure",
+                "status": "failed", 
+                "message": "Bio update rejected by Garena server",
                 "http_status": response.status_code,
                 "server_response": response.text
             }), 400
