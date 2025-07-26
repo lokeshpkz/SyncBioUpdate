@@ -45,7 +45,9 @@ def get_region_url(region):
 # Emoji detection
 def contains_invalid_chars(text):
     return any(char in emoji.EMOJI_DATA for char in text)
-
+@app.route("/")
+def home():
+    return "API is Alive with new!", 200
 @app.route('/update_bio', methods=['GET'])
 def update_bio():
     access_token = request.args.get("access_token")
